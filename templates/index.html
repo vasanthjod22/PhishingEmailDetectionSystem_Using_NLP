@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Phishing Detection System Using NLP</title>
+    <meta name="description"
+        content="Advanced phishing email detection system using machine learning and deep learning NLP models.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <!-- Chart.js for High-End Visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* Circular Gauge Styles */
+        .gauges-container {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .gauge-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            background: rgba(255, 255, 255, 0.03);
+            padding: 24px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            min-width: 200px;
+            transition: all 0.4s ease;
+        }
+
+        .gauge-circle {
+            position: relative;
+            width: 140px;
+            height: 140px;
+        }
+
+        .gauge-svg {
+            width: 100%;
+            height: 100%;
+            transform: rotate(-90deg);
+        }
+
+        .gauge-bg {
+            fill: none;
+            stroke: rgba(255, 255, 255, 0.05);
+            stroke-width: 10;
+        }
+
+        .gauge-fill {
+            fill: none;
+            stroke-width: 10;
+            stroke-linecap: round;
+            stroke-dasharray: 408.4;
+            /* 2 * PI * 65 */
+            stroke-dashoffset: 408.4;
+            transition: stroke-dashoffset 1.5s cubic-bezier(0.16, 1, 0.3, 1), stroke 0.5s ease;
+        }
+
+        .gauge-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .gauge-percent {
+            font-size: 1.8rem;
+            font-weight: 900;
+            line-height: 1;
+        }
+
+        .gauge-label {
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        .action-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-top: 24px;
+        }
+
+        .btn-compare {
+            grid-column: span 2;
+            background: var(--grad-cyan);
+            box-shadow: 0 10px 30px rgba(6, 182, 212, 0.3);
+        }
+
+        .btn-secondary-scan {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #fff;
+            padding: 16px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            box-shadow: none;
+        }
+
+        .btn-secondary-scan:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .verdict-info {
+            text-align: center;
+            margin-bottom: 24px;
+            padding: 15px;
+            border-radius: 12px;
+            display: none;
+        }
+
+        .verdict-info.active {
+            display: block;
+        }
+
+        #comparisonSection {
+            display: none;
+            margin-top: 32px;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            padding-top: 32px;
+        }
+
+        @media (max-width: 600px) {
+            .action-buttons {
+                grid-template-columns: 1fr;
+            }
+
+            .btn-compare {
+                grid-column: span 1;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Decorative background blobs -->
+    <div class="bg-blob blob-1"></div>
+    <div class="bg-blob blob-2"></div>
+    <div class="bg-blob blob-3"></div>
+
+    <div class="app-container">
+
+        <!-- Header -->
+        <header class="app-header" style="justify-content: center; text-align: center;">
+            <div class="logo" style="flex-direction: column; gap: 8px;">
+                <div class="logo-icon">🛡️</div>
+                <h1
+                    style="font-size: 2rem; background: linear-gradient(135deg, #fff, #93c5fd); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;">
+                    Ai-Powered Phishing Email Detection System Using NLP
+                </h1>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+
+            <!-- Input Section -->
+            <section class="input-section">
+                <div class="section-header">
+                    <h2>🔍 Input Analysis</h2>
+                    <p>Enter the email content below and choose an detection method to begin forensic analysis.</p>
+                </div>
+
+                <div class="textarea-wrapper">
+                    <textarea id="emailText" placeholder="Paste the suspicious email content here..." rows="8"
+                        autofocus></textarea>
+                    <div class="textarea-footer">
+                        <span id="charCount" class="char-count">0 characters</span>
+                        <button id="clearBtn" class="btn-clear" title="Reset workspace">✕ Clear</button>
+                    </div>
+                </div>
+
+                <div class="action-buttons">
+                    <button id="rfBtn" class="btn-analyze btn-secondary-scan" onclick="analyzeEmail('rf')">
+                        🌲 Detect using Random Forest
+                    </button>
+                    <button id="bertBtn" class="btn-analyze btn-secondary-scan" onclick="analyzeEmail('bert')">
+                        🧠 Detect using BERT
+                    </button>
+                    <button id="compareBtn" class="btn-analyze btn-compare" onclick="analyzeEmail('compare')">
+                        📊 Compare Both Models
+                    </button>
+                </div>
+            </section>
+
+            <!-- Test Bed -->
+            <section class="examples-section">
+                <h3>🧪 Quick Test Examples</h3>
+                <div class="examples-grid">
+                    <button class="example-card" onclick="loadExample(this)"
+                        data-text="URGENT: Your account access has been limited due to suspicious login attempts from Moscow, Russia. To secure your account, click the link below to verify your identity within 2 hours or your access will be permanently revoked: http://login-security-update.com/verify-identity">
+                        <div style="width: 100%; display: flex; justify-content: space-between; align-items: center;">
+                            <span class="example-badge danger">Urgency Scam</span>
+                        </div>
+                        <p>High-pressure security alert simulation</p>
+                    </button>
+                    <button class="example-card" onclick="loadExample(this)"
+                        data-text="Final Notice: You have an unclaimed tax refund of $1,420.50 waiting in your government portal. Our records indicate you missed the previous notification. Click here to confirm your direct deposit details: http://gov-refunds-portal.net/login">
+                        <div style="width: 100%; display: flex; justify-content: space-between; align-items: center;">
+                            <span class="example-badge danger">Financial Fraud</span>
+                        </div>
+                        <p>Government impersonation with financial lure</p>
+                    </button>
+                    <button class="example-card" onclick="loadExample(this)"
+                        data-text="Hello Team, just a quick update on the project timeline. We've moved the deadline for the preliminary report to next Friday. Please update your calendars and let me know if you need any resources. Best, Management.">
+                        <div style="width: 100%; display: flex; justify-content: space-between; align-items: center;">
+                            <span class="example-badge safe">Business Internal</span>
+                        </div>
+                        <p>Standard corporate communication</p>
+                    </button>
+                    <button class="example-card" onclick="loadExample(this)"
+                        data-text="Hi there! Hope you're having a great week. I'm reaching out to see if you'd be interested in contributing to the upcoming open-source documentation sprint. No pressure, just wanted to check in!">
+                        <div style="width: 100%; display: flex; justify-content: space-between; align-items: center;">
+                            <span class="example-badge safe">Social/Casual</span>
+                        </div>
+                        <p>Normal interpersonal interaction</p>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Results Section (hidden initially) -->
+            <section class="results-section" id="resultsSection" style="display: none;">
+
+                <div class="section-header" style="text-align: center; margin-bottom: 30px;">
+                    <h2>📋 Analysis Verdict</h2>
+                </div>
+
+                <!-- Gauges Row -->
+                <div class="gauges-container">
+                    <!-- BERT Gauge -->
+                    <div class="gauge-item" id="bertGaugeBox" style="display: none;">
+                        <span class="model-label">BERT Neural Context</span>
+                        <div class="gauge-circle">
+                            <svg class="gauge-svg" viewBox="0 0 140 140">
+                                <circle class="gauge-bg" cx="70" cy="70" r="65" />
+                                <circle class="gauge-fill" id="bertGaugeFill" cx="70" cy="70" r="65" />
+                            </svg>
+                            <div class="gauge-text">
+                                <span class="gauge-percent" id="bertPercent">0%</span>
+                                <span class="gauge-label">Confidence</span>
+                            </div>
+                        </div>
+                        <div id="bertStatus" class="example-badge">Pending</div>
+                    </div>
+
+                    <!-- FUSION Gauge (New) -->
+                    <div class="gauge-item" id="fusionGaugeBox"
+                        style="display: none; border: 1.5px solid rgba(6, 182, 212, 0.4); background: rgba(6, 182, 212, 0.05);">
+                        <span class="model-label" style="color: var(--accent-cyan); font-weight: 800;">🛰️ Hybrid Fusion
+                            Engine</span>
+                        <div class="gauge-circle">
+                            <svg class="gauge-svg" viewBox="0 0 140 140">
+                                <circle class="gauge-bg" cx="70" cy="70" r="65" />
+                                <circle class="gauge-fill" id="fusionGaugeFill" cx="70" cy="70" r="65" />
+                            </svg>
+                            <div class="gauge-text">
+                                <span class="gauge-percent" id="fusionPercent">0%</span>
+                                <span class="gauge-label">Final Score</span>
+                            </div>
+                        </div>
+                        <div id="fusionStatus" class="example-badge">Calculated</div>
+                        <p style="font-size: 0.6rem; color: var(--text-muted); margin-top: 5px;">(70% Neural + 30%
+                            Behavioral)</p>
+                    </div>
+
+                    <!-- RF Gauge -->
+                    <div class="gauge-item" id="rfGaugeBox" style="display: none;">
+                        <span class="model-label">Random Forest Patterns</span>
+                        <div class="gauge-circle">
+                            <svg class="gauge-svg" viewBox="0 0 140 140">
+                                <circle class="gauge-bg" cx="70" cy="70" r="65" />
+                                <circle class="gauge-fill" id="rfGaugeFill" cx="70" cy="70" r="65" />
+                            </svg>
+                            <div class="gauge-text">
+                                <span class="gauge-percent" id="rfPercent">0%</span>
+                                <span class="gauge-label">Confidence</span>
+                            </div>
+                        </div>
+                        <div id="rfStatus" class="example-badge">Pending</div>
+                    </div>
+                </div>
+
+                <!-- Comparison Graph -->
+                <div id="comparisonSection">
+                    <div class="comparison-container">
+                        <h4>Cross-Model Probability Spectrum</h4>
+                        <div class="chart-wrapper">
+                            <canvas id="comparisonChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Flags Section -->
+                <div class="flags-section" id="flagsSection" style="margin-top: 32px;">
+                    <h3>🔍 Behavioral Threat Indicators</h3>
+                    <div class="flags-list" id="flagsList"></div>
+                </div>
+
+            </section>
+
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p><strong>PhishGuard AI</strong> &middot; Ai-Powered Phishing Email Detection System Using NLP &middot;
+                2026</p>
+        </footer>
+
+    </div>
+
+    <script>
+        let comparisonChart = null;
+        const textarea = document.getElementById('emailText');
+        const charCount = document.getElementById('charCount');
+
+        textarea.addEventListener('input', function () {
+            const len = this.value.length;
+            charCount.textContent = len.toLocaleString() + ' characters';
+        });
+
+        document.getElementById('clearBtn').addEventListener('click', function () {
+            textarea.value = '';
+            charCount.textContent = '0 characters';
+            document.getElementById('resultsSection').style.display = 'none';
+        });
+
+        async function analyzeEmail(mode) {
+            const emailText = textarea.value.trim();
+            if (!emailText) {
+                textarea.classList.add('shake');
+                setTimeout(() => textarea.classList.remove('shake'), 500);
+                return;
+            }
+
+            // Reset UI
+            document.getElementById('resultsSection').style.display = 'block';
+            document.getElementById('bertGaugeBox').style.display = 'none';
+            document.getElementById('rfGaugeBox').style.display = 'none';
+            document.getElementById('comparisonSection').style.display = 'none';
+
+            // Show corresponding boxes
+            if (mode === 'rf' || mode === 'compare') document.getElementById('rfGaugeBox').style.display = 'flex';
+            if (mode === 'bert' || mode === 'compare') document.getElementById('bertGaugeBox').style.display = 'flex';
+            if (mode === 'compare') {
+                document.getElementById('fusionGaugeBox').style.display = 'flex';
+                document.getElementById('comparisonSection').style.display = 'block';
+            } else {
+                document.getElementById('fusionGaugeBox').style.display = 'none';
+            }
+
+            // Loading state
+            const btn = (mode === 'rf' ? document.getElementById('rfBtn') : (mode === 'bert' ? document.getElementById('bertBtn') : document.getElementById('compareBtn')));
+            const originalText = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = 'Scanning...';
+
+            try {
+                const res = await fetch('/api/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email_text: emailText }),
+                });
+
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error);
+
+                displayResults(data, mode);
+
+            } catch (err) {
+                alert('Analysis Error: ' + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = originalText;
+            }
+        }
+
+        function displayResults(data, mode) {
+            const section = document.getElementById('resultsSection');
+            setTimeout(() => section.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+
+            // BERT Update
+            if (mode === 'bert' || mode === 'compare') {
+                updateGauge('bert', data.bert_result);
+            }
+
+            // RF Update
+            if (mode === 'rf' || mode === 'compare') {
+                updateGauge('rf', data.rf_result);
+            }
+
+            // FUSION Update
+            if (mode === 'compare') {
+                updateGauge('fusion', data.fusion_result);
+                updateChart(data.bert_result.phishing_prob, data.rf_result.phishing_prob);
+            }
+
+            // Flags
+            const flagsList = document.getElementById('flagsList');
+            flagsList.innerHTML = '';
+            data.flags.forEach((flag, i) => {
+                const div = document.createElement('div');
+                div.className = 'flag-item flag-' + flag.severity;
+                div.style.animationDelay = (i * 0.1) + 's';
+                div.innerHTML = `<span class="flag-icon">${flag.icon}</span><div class="flag-content"><strong>${flag.label}</strong><span class="flag-detail">${flag.detail}</span></div>`;
+                flagsList.appendChild(div);
+            });
+        }
+
+        function updateGauge(id, result) {
+            const fill = document.getElementById(id + 'GaugeFill');
+            const percent = document.getElementById(id + 'Percent');
+            const status = document.getElementById(id + 'Status');
+
+            const conf = result.confidence;
+            const circumference = 408.4;
+            const offset = circumference * (1 - conf);
+
+            // Color based on phishing
+            const color = result.is_phishing ? '#f43f5e' : '#10b981';
+            fill.style.stroke = color;
+
+            // Update Text
+            percent.textContent = (conf * 100).toFixed(1) + '%';
+            percent.style.color = color;
+
+            status.textContent = result.prediction;
+            status.className = 'example-badge ' + (result.is_phishing ? 'danger' : 'safe');
+
+            // Animate
+            setTimeout(() => {
+                fill.style.strokeDashoffset = offset;
+            }, 100);
+        }
+
+        function updateChart(bertPhish, rfPhish) {
+            const ctx = document.getElementById('comparisonChart').getContext('2d');
+            const bp = (bertPhish * 100).toFixed(1);
+            const rp = (rfPhish * 100).toFixed(1);
+            const bs = ((1 - bertPhish) * 100).toFixed(1);
+            const rs = ((1 - rfPhish) * 100).toFixed(1);
+
+            if (comparisonChart) comparisonChart.destroy();
+            comparisonChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Neural (BERT)', 'Behavioral (RF)'],
+                    datasets: [
+                        { label: 'Phishing Risk %', data: [bp, rp], backgroundColor: 'rgba(244, 63, 94, 0.7)', borderRadius: 10 },
+                        { label: 'Safety Score %', data: [bs, rs], backgroundColor: 'rgba(16, 185, 129, 0.7)', borderRadius: 10 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    scales: {
+                        x: { beginAtZero: true, max: 100, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#94a3b8' } },
+                        y: { grid: { display: false }, ticks: { color: '#f8fafc', font: { weight: '800' } } }
+                    },
+                    plugins: { legend: { labels: { color: '#cbd5e1' } } }
+                }
+            });
+        }
+        function loadExample(btn) {
+            textarea.value = btn.getAttribute('data-text');
+            textarea.dispatchEvent(new Event('input'));
+            textarea.focus();
+            btn.style.borderColor = 'var(--accent-blue)';
+            setTimeout(() => { btn.style.borderColor = ''; }, 1000);
+        }
+    </script>
+</body>
+
+</html>

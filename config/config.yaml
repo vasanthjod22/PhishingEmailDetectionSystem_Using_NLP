@@ -1,0 +1,14 @@
+data:
+  input_path: "Phishing_Email.csv"
+  text_column: "Email Text"
+  label_column: "Email Type"
+
+model_persistence:
+  best_model_path: "models/best_model.pkl"
+  vectorizer_path: "models/vectorizer.pkl"
+  bundle_path: "working_phishing_model.pkl"
+
+training:
+  test_size: 0.2
+  random_state: 42
+  model_type: "random_forest"
